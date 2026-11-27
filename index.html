@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body><title>AburiSimeServer マルチテスト</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+1p:wght@400;500;700&display=swap">
+<style>
+/* Layout: one narrow column of check ledgers for a multiplayer test session; sticky progress bar on top */
+:root {
+  --bg: #f3f1ea;
+  --surface: #fffdf7;
+  --fg: #23251f;
+  --muted: #676a5d;
+  --line: #d9d5c6;
+  --accent: #1f6a8a;
+  --accent-soft: #dcebf1;
+  --warn: #9a5b12;
+  --warn-soft: #f6e9d4;
+  --secret: #5d3f86;
+  --secret-soft: #ece4f6;
+  --twitch: #6a45b8;
+  --new: #2f7a3a;
+  --display: "DotGothic16", "M PLUS 1p", system-ui, sans-serif;
+  --body: "M PLUS 1p", "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #171a16; --surface: #1f231e; --fg: #e8e6dc; --muted: #a2a597; --line: #353a32;
+    --accent: #74bcd9; --accent-soft: #1a2c33; --warn: #e2a85a; --warn-soft: #362a19;
+    --secret: #b9a0e0; --secret-soft: #2b2338; --twitch: #b49ae8; --new: #7fcf8a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #171a16; --surface: #1f231e; --fg: #e8e6dc; --muted: #a2a597; --line: #353a32;
+  --accent: #74bcd9; --accent-soft: #1a2c33; --warn: #e2a85a; --warn-soft: #362a19;
+  --secret: #b9a0e0; --secret-soft: #2b2338; --twitch: #b49ae8; --new: #7fcf8a; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.7; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 24px; }
+header h1 { font-family: var(--display); font-weight: 400; font-size: clamp(26px, 6vw, 36px); line-height: 1.25; margin: 0; text-wrap: balance; }
+header p { margin: 8px 0 0; color: var(--muted); max-width: 62ch; }
+.versions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.versions span { font-size: 12.5px; padding: 1px 8px; border: 1px solid var(--line); background: var(--surface); font-variant-numeric: tabular-nums; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border-bottom: 1px solid var(--line); }
+.meter { flex: 1 1 160px; height: 10px; background: var(--line); position: relative; overflow: hidden; }
+.meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); transition: width .25s; }
+.count { font-family: var(--display); font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: right; }
+.btn { font: inherit; font-size: 13px; color: var(--muted); background: none; border: 1px solid var(--line); padding: 2px 10px; cursor: pointer; }
+.btn:focus-visible, summary:focus-visible, input:focus-visible, .confirm button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.confirm { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.confirm button { font: inherit; font-size: 13px; padding: 2px 10px; cursor: pointer; border: 1px solid var(--warn); background: var(--warn-soft); color: var(--fg); }
+section { display: grid; gap: 10px; }
+section h2 { font-family: var(--display); font-weight: 400; font-size: 20px; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+section h2 small { font-family: var(--body); font-size: 13px; color: var(--muted); }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); max-width: 64ch; }
+ul { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); }
+li + li { border-top: 1px solid var(--line); }
+label { display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding: 10px 14px; cursor: pointer; }
+label input { width: 18px; height: 18px; margin-top: 4px; accent-color: var(--accent); }
+label > span { min-width: 0; }
+.t { display: block; }
+.how { display: block; font-size: 13px; color: var(--muted); }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; background: var(--accent-soft); padding: 0 5px; overflow-wrap: anywhere; }
+li.done .t { text-decoration: line-through; text-decoration-color: var(--muted); color: var(--muted); }
+body.hide-done li.done { display: none; }
+.who { display: inline-block; font-size: 11.5px; letter-spacing: .04em; padding: 0 6px; margin-right: 6px; border: 1px solid var(--line); color: var(--muted); }
+.who.tw { border-color: var(--twitch); color: var(--twitch); }
+.who.two { border-color: var(--accent); color: var(--accent); }
+.who.three { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.who.new { border-color: var(--new); color: var(--new); }
+.callout { background: var(--warn-soft); border-left: 3px solid var(--warn); padding: 10px 14px; font-size: 14px; }
+.callout strong { color: var(--warn); }
+details.secret { border: 1px dashed var(--secret); background: var(--secret-soft); padding: 10px 14px; }
+details.secret summary { cursor: pointer; font-family: var(--display); color: var(--secret); }
+details.secret[open] { display: grid; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>AburiSimeServer マルチテスト</h1>
+    <p>借りているサーバーに、朱卯くん＋仲間2人の3人で入って確かめるリストです。<span class="who two">2人</span>は2人以上、<span class="who three">3人</span>は3人そろって試す項目、<span class="who tw">Twitch</span>は本物の配信につないで試す項目、<span class="who new">新しい</span>は 1.2.13〜1.2.24 で入ったものです。</p>
+    <div class="versions" aria-label="使う版">
+      <span>AburiSimeServer 1.2.24</span><span>StageCast 0.6.0（中に入っている）</span><span>TwitchLink for Aburi 0.3.76（中に入っている）</span><span>Simple Voice Chat</span><span>NeoForge 21.1.248</span>
+    </div>
+  </header>
+
+  <div class="bar" role="status">
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <span class="count" id="count">0 / 0</span>
+    <button class="btn" id="hideDone" type="button" aria-pressed="true">済みも見せる</button>
+    <span id="resetArea"><button class="btn" id="reset" type="button">チェックを全部外す</button></span>
+  </div>
+
+  <section>
+    <h2>1. 始める前に <small>朱卯くんがサーバーで</small></h2>
+    <div class="callout"><strong>配るのは AburiSimeServer-1.2.24.jar の1つだけ。</strong>1.2.17 で通信の番号を上げたので、サーバーと3人全員が 1.2.24 でないと入れません。<strong>pvcrowd（PV 用のエキストラ）はサーバーに入れない。</strong>仲間2人は OP にしません（OP だとチャットやステージの制限がかかりません）。</div>
+    <ul>
+      <li><label><input type="checkbox" id="m-jar"><span><span class="t">サーバーの mods が AburiSimeServer-1.2.24 と Simple Voice Chat だけになっている</span><span class="how">古い AburiSimeServer・StageCast・TwitchLink・pvcrowd の jar が残っていないこと。同じ ID が2つあると起動しない。外した古い jar は手元に残しておく</span></span></label></li>
+      <li><label><input type="checkbox" id="m-boot"><span><span class="t">再起動して、エラーなく起動した</span></span></label></li>
+      <li><label><input type="checkbox" id="m-flight"><span><span class="t">server.properties が <code>allow-flight=true</code></span><span class="how">false だとエンドの奈落でキックされる。変えたら再起動</span></span></label></li>
+      <li><label><input type="checkbox" id="m-world"><span><span class="t">テスト用のワールドで、スポーンに <code>/laststand plaza</code> で集会所を作った</span><span class="how">まんなかに立って、ステージを置きたい方を向いて打つ</span></span></label></li>
+      <li><label><input type="checkbox" id="m-coords"><span><span class="t"><span class="who new">新しい</span><code>/gamerule reducedDebugInfo true</code> を打った</span><span class="how">座標を見えなくする設定。ワールドに保存されるので1回でいい。朱卯くんも見えなくなる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-sleep29"><span><span class="t"><span class="who new">新しい</span><code>/gamerule playersSleepingPercentage 29</code> を打った</span><span class="how">34人なら10人寝れば夜が飛ぶ。ワールドに保存されるので1回でいい</span></span></label></li>
+      <li><label><input type="checkbox" id="m-op"><span><span class="t">OP は朱卯くんだけ</span></span></label></li>
+      <li><label><input type="checkbox" id="m-images"><span><span class="t">ステージで見せる画像を、サーバーの <code>config/stagecast/images</code> に置いた</span><span class="how">png・jpg・bmp・gif、1枚 8MB まで</span></span></label></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. 入ってもらう</h2>
+    <ul>
+      <li><label><input type="checkbox" id="m-pjar"><span><span class="t">仲間2人が AburiSimeServer-1.2.24 を入れて、古いもの・ふつうの TwitchLink を外した</span><span class="how">別で入れた StageCast や TwitchLink for Aburi の jar も外してもらう</span></span></label></li>
+      <li><label><input type="checkbox" id="m-join"><span><span class="t"><span class="who three">3人</span>全員がサーバーに入れた</span><span class="how">入れない人は jar が古い。Mod 一覧で AburiSimeServer 1.2.24 か見てもらう</span></span></label></li>
+      <li><label><input type="checkbox" id="m-nocoords"><span><span class="t"><span class="who new">新しい</span><span class="who two">2人</span>仲間が F3 を押しても、座標（XYZ）が出ない</span></span></label></li>
+      <li><label><input type="checkbox" id="m-vc"><span><span class="t"><span class="who three">3人</span>ボイスチャットで、3人ともおたがいの声が聞こえる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-vcrange"><span><span class="t"><span class="who two">2人</span>48ブロックより離れると、ふつうの声は聞こえなくなる</span><span class="how">近いほど大きく、遠いほど小さく聞こえる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-nolink"><span><span class="t"><span class="who two">2人</span>Twitch につないでいない人がいても、ふつうに遊べる</span><span class="how">つながない人は「Twitch 連携」を OFF のままで OK</span></span></label></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>3. 事前アンケート <small>新しい</small></h2>
+    <ul>
+      <li><label><input type="checkbox" id="m-svall"><span><span class="t"><span class="who new">新しい</span><span class="who three">3人</span>朱卯くんが <code>/survey @a</code> を打つと、3人全員の画面にアンケートが開く</span><span class="how">「3 人にアンケートを開いたよ」と出る</span></span></label></li>
+      <li><label><input type="checkbox" id="m-svone"><span><span class="t"><span class="who new">新しい</span><span class="who two">2人</span><code>/survey 名前</code> で、その人にだけ開く</span></span></label></li>
+      <li><label><input type="checkbox" id="m-svnoop"><span><span class="t"><span class="who new">新しい</span><span class="who two">2人</span>仲間は <code>/survey</code> で自分の分だけ開ける。<code>/survey @a</code> は使えない</span></span></label></li>
+      <li><label><input type="checkbox" id="m-svcolor"><span><span class="t"><span class="who new">新しい</span><span class="who three">3人</span>答え終わると、頭の上の名前に色とアイコンがつき、ほかの2人からも見える</span><span class="how">緑＝初心者、黄＝中級者、赤＝ベテラン。アイコンは得意分野（剣・レンガ・レッドストーン・ツルハシ・リンゴ・釣り竿・草ブロック）。点数はどこにも出ない</span></span></label></li>
+      <li><label><input type="checkbox" id="m-svfish"><span><span class="t"><span class="who new">新しい</span>得意分野に「釣り」と「その他」が出て、釣りを選ぶと釣り竿のアイコンになる</span><span class="how">前に「どれも普通」と答えた人は釣り竿に変わっているので答えなおす</span></span></label></li>
+      <li><label><input type="checkbox" id="m-svtab"><span><span class="t"><span class="who new">新しい</span><span class="who three">3人</span>Tab の一覧でも、3人分の色とアイコンが出る</span></span></label></li>
+      <li><label><input type="checkbox" id="m-svredo"><span><span class="t"><span class="who new">新しい</span><span class="who two">2人</span>答えなおすと、色とアイコンがすぐ変わる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-svrejoin"><span><span class="t"><span class="who new">新しい</span><span class="who two">2人</span>入りなおしても、色とアイコンが残っている</span></span></label></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>4. 集会所とステージ</h2>
+    <ul>
+      <li><label><input type="checkbox" id="m-spawn"><span><span class="t"><span class="who two">2人</span>はじめて入った人が広場に出てくる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-protect"><span><span class="t"><span class="who two">2人</span>スポーンの近くで、仲間がブロックをこわせるか確かめた</span><span class="how">こわせなければ spawn-protection のせい。0 にするか、集会所を守るためにそのままにするか決める</span></span></label></li>
+      <li><label><input type="checkbox" id="m-stop"><span><span class="t"><span class="who two">2人</span>仲間はステージのブロックをこわせない・置けない・右クリックでメニューが開かない</span><span class="how">「StageCast のブロックは OP だけが使えます」と出れば OK</span></span></label></li>
+      <li><label><input type="checkbox" id="m-handy"><span><span class="t"><span class="who two">2人</span>仲間がハンディカメラを持っても映らない</span></span></label></li>
+      <li><label><input type="checkbox" id="m-feed"><span><span class="t"><span class="who three">3人</span>3人の画面に、スクリーンのカメラ映像と画像が映る</span><span class="how">映らない人は Sodium を入れているか、グラフィックが「最高品質!」かも</span></span></label></li>
+      <li><label><input type="checkbox" id="m-mic"><span><span class="t"><span class="who three">3人</span>マイクの前（3ブロック以内）でしゃべると、離れた2人にも声が届く</span><span class="how">マイクのランプが赤くなる。マイクの声は 128ブロックまで（ふつうの声は 48）。1人は広場の外の 60〜100ブロックくらいで聞く</span></span></label></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>5. ダウン・死亡・蘇生</h2>
+    <ul>
+      <li><label><input type="checkbox" id="m-revive"><span><span class="t"><span class="who two">2人</span>ダウンした人のそばで仲間がしゃがみ続けると、5秒で起こせる</span><span class="how"><code>/kill 名前</code> でダウンさせられる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-mobs"><span><span class="t"><span class="who new">新しい</span><span class="who two">2人</span>ダウンした人は、モブにねらわれない</span><span class="how">ゾンビなどに追われている人をダウンさせる → モブがその人をやめて、ほかの人をねらう</span></span></label></li>
+      <li><label><input type="checkbox" id="m-two-down"><span><span class="t"><span class="who three">3人</span>2人が同時にダウンしても、残った1人がそれぞれ起こせる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-guide"><span><span class="t"><span class="who two">2人</span>ワールドではじめて人が死んだとき、生き返らせ方の説明が全員の画面に出る</span><span class="how">新しいワールドで1回だけ</span></span></label></li>
+      <li><label><input type="checkbox" id="m-deadvoice"><span><span class="t"><span class="who three">3人</span>死んだ人の声は、生きている人に聞こえない。死んだ人どうしは聞こえる</span><span class="how">2人が死んで、1人が生きている形で試す</span></span></label></li>
+      <li><label><input type="checkbox" id="m-ghost"><span><span class="t"><span class="who two">2人</span>幽霊の時間：真夜中だけ、死んだ人が半透明で見えて、声も聞こえる</span><span class="how">死んだ人だけが幽霊になる（ダウンでは出ない）。幽霊役はサバイバルで <code>/kill 名前</code> を2回（1回目でダウン、2回目で死ぬ）。<code>/time set 18000</code> で真夜中＝チャットに「真夜中になった…」と出る。<code>/laststand ghosthour on</code> で今すぐ、<code>auto</code> で真夜中だけに戻す</span></span></label></li>
+      <li><label><input type="checkbox" id="m-ghostname"><span><span class="t"><span class="who new">新しい</span><span class="who two">2人</span>幽霊が見えている間、幽霊の頭の上に名前が出る</span></span></label></li>
+      <li><label><input type="checkbox" id="m-ghostocc"><span><span class="t"><span class="who new">新しい</span><span class="who three">3人</span>幽霊の後ろに生きている人が立っても、その人の体が欠けずに透けて見える</span><span class="how">見る人 → 幽霊 → 生きている人、の順に一直線に並ぶ</span></span></label></li>
+      <li><label><input type="checkbox" id="m-ritual"><span><span class="t"><span class="who two">2人</span>仲間がお墓に蘇生の心臓を使うと、7秒の演出のあと生き返る。生き返った人の声がまた届く</span><span class="how">お墓の場所は OP が <code>/laststand list</code> で見られる</span></span></label></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>6. 時計と夜 <small>新しい</small></h2>
+    <ul>
+      <li><label><input type="checkbox" id="m-clock"><span><span class="t"><span class="who new">新しい</span><span class="who three">3人</span>3人の画面の右上のいちばん上に「LT 00:00　MT 00:00」が出る</span><span class="how">LT＝パソコンの時刻、MT＝マイクラの時刻（MT 0:00〜4:00 が幽霊の時間）。F3 を開くと消える。大きさは各自の config/laststand-client.toml の clockScale</span></span></label></li>
+      <li><label><input type="checkbox" id="m-clockicons"><span><span class="t"><span class="who new">新しい</span>ポーション効果やオバケのアイコンが、時計の下に出る</span><span class="how"><code>/effect give @s speed 30</code></span></span></label></li>
+      <li><label><input type="checkbox" id="m-sleepmid"><span><span class="t"><span class="who new">新しい</span><span class="who three">3人</span>死んでいる人がいる夜にベッドで寝ると、朝ではなく MT 0:00 に飛んで、幽霊の時間が始まる</span><span class="how">1人が死んで、残り2人が夕方に寝る（3人なら29%＝1人寝れば飛ぶ）</span></span></label></li>
+      <li><label><input type="checkbox" id="m-sleepblock"><span><span class="t"><span class="who new">新しい</span><span class="who two">2人</span>幽霊の時間のあいだは「死者がうろついていて、眠れない…」と出て寝られない</span></span></label></li>
+      <li><label><input type="checkbox" id="m-sleepdawn"><span><span class="t"><span class="who new">新しい</span><span class="who two">2人</span>MT 4:00 を過ぎてから寝ると、朝になる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-sleepnormal"><span><span class="t"><span class="who new">新しい</span>死んでいる人がいない夜は、寝ればそのまま朝になる</span></span></label></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>7. チャットと Twitch</h2>
+    <ul>
+      <li><label><input type="checkbox" id="m-chatlock"><span><span class="t"><span class="who two">2人</span>仲間はチャットを打てない。<code>/msg</code> や <code>/me</code> も使えない</span><span class="how">OP は打てる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-twocast"><span><span class="t"><span class="who tw">Twitch</span><span class="who two">2人</span>2人が同時に配信して、それぞれの視聴者さんのコマンドが、それぞれの配信者のそばで起きる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-bubble"><span><span class="t"><span class="who tw">Twitch</span><span class="who two">2人</span>召喚されたモブの吹き出し（スタンプの絵も）が、近くにいるほかの人にも見える</span></span></label></li>
+      <li><label><input type="checkbox" id="m-mobchat"><span><span class="t"><span class="who tw">Twitch</span><span class="who two">2人</span>「モブのコメント」を「みんな」にすると、ほかの人のチャットにも文字だけで出る</span><span class="how">「自分だけ」なら配信者本人だけ。メニューは K か Esc の「Twitch 連携」→「配信の演出」</span></span></label></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>8. 写真と名前</h2>
+    <ul>
+      <li><label><input type="checkbox" id="m-photo"><span><span class="t"><span class="who three">3人</span><code>/laststand photo</code> の記念写真が3人全員に届く</span></span></label></li>
+      <li><label><input type="checkbox" id="m-credits"><span><span class="t"><code>/laststand credits list</code> に3人全員の名前がある</span><span class="how">足りない人は <code>/laststand credits add 名前</code></span></span></label></li>
+    </ul>
+  </section>
+
+  <details class="secret">
+    <summary>9. ドラゴン戦とエンドロール（朱卯くん用・仲間がネタバレしてもいい時だけ）</summary>
+    <p class="note">覚醒ドラゴンとエンドロールは参加者にはないしょ。仲間に見せたくなければ、ここはとばしてください。</p>
+    <ul>
+      <li><label><input type="checkbox" id="m-thunder"><span><span class="t"><span class="who three">3人</span>覚醒ドラゴンの雷が、近くの人（3人まで）に落ちる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-gauge"><span><span class="t"><span class="who tw">Twitch</span><span class="who two">2人</span>2人の配信のコメントが合わさって、応援ゲージがたまる（全員で 30 → 60 → 90）</span><span class="how">流れるコメントは全員の画面に出る。ゲージの数は config\twitchlinkaburi-server.toml</span></span></label></li>
+      <li><label><input type="checkbox" id="m-allay"><span><span class="t"><span class="who tw">Twitch</span><code>#援軍</code> のアレイが、呼んだ視聴者さんのコメントをしゃべる。ほかの人にも見える</span></span></label></li>
+      <li><label><input type="checkbox" id="m-roll"><span><span class="t"><span class="who three">3人</span>出口ポータルに入ると、全員にエンドロールが流れる。参加者の名前の左に顔が出る</span><span class="how">一緒に戦った視聴者さんの名前も出る</span></span></label></li>
+      <li><label><input type="checkbox" id="m-rollwhite"><span><span class="t"><span class="who new">新しい</span>エンドロールの名前は、アンケートの色もアイコンもなしで白</span></span></label></li>
+      <li><label><input type="checkbox" id="m-rollpics"><span><span class="t"><span class="who two">2人</span>エンドロールの思い出の写真が、それぞれ自分の写真になっている</span></span></label></li>
+      <li><label><input type="checkbox" id="m-rollphoto"><span><span class="t"><span class="who three">3人</span>エンドロールの最後の記念写真が全員に届く</span></span></label></li>
+    </ul>
+  </details>
+
+  <section>
+    <h2>10. 終わったら</h2>
+    <div class="callout"><strong>本番は新しいワールドで。</strong>参加者の名前、アンケートの答え、はじめての死者の説明、お墓、記念写真はワールドに残るので、テストの分が本番にまざります。</div>
+    <ul>
+      <li><label><input type="checkbox" id="m-newworld"><span><span class="t">本番用の新しいワールドを用意して、スポーンに集会所を作り、<code>reducedDebugInfo true</code> と <code>playersSleepingPercentage 29</code> をもう一度打った</span></span></label></li>
+      <li><label><input type="checkbox" id="m-memories"><span><span class="t">仲間それぞれの .minecraft\laststand\memories を空にしてもらった</span><span class="how">残っていると、本番のエンドロールにテストの写真がまざる</span></span></label></li>
+      <li><label><input type="checkbox" id="m-points"><span><span class="t">テストでたまった mcp を 0 にした</span><span class="how">配信者それぞれの PC の twitchlink\points-aburi。消す前にるりに声をかけてね</span></span></label></li>
+      <li><label><input type="checkbox" id="m-notes"><span><span class="t">うまくいかなかったこと・気になったことを、るりに伝えた</span><span class="how">どの項目で、だれの画面で、何が起きたか。ログは minecraft\logs\latest.log</span></span></label></li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function () {
+  var KEY = "aburisime-multi-v1", HIDE_KEY = "aburisime-multi-hide";
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type="checkbox"]'));
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+  var hideDone = true;
+  try { hideDone = localStorage.getItem(HIDE_KEY) !== "0"; } catch (e) {}
+  var hideBtn = document.getElementById("hideDone");
+
+  function update() {
+    var done = 0;
+    boxes.forEach(function (box) { box.closest("li").classList.toggle("done", box.checked); if (box.checked) done++; });
+    document.getElementById("count").textContent = done + " / " + boxes.length;
+    document.getElementById("meter").style.width = (boxes.length ? done / boxes.length * 100 : 0) + "%";
+    document.querySelectorAll("section, details.secret").forEach(function (sec) {
+      var list = Array.prototype.slice.call(sec.querySelectorAll('input[type="checkbox"]'));
+      sec.hidden = hideDone && list.length > 0 && list.every(function (b) { return b.checked; });
+    });
+  }
+  function store() {
+    var state = {};
+    boxes.forEach(function (box) { if (box.checked) state[box.id] = true; });
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function applyHide() {
+    document.body.classList.toggle("hide-done", hideDone);
+    hideBtn.textContent = hideDone ? "済みも見せる" : "済みを隠す";
+    hideBtn.setAttribute("aria-pressed", hideDone ? "true" : "false");
+  }
+  hideBtn.addEventListener("click", function () {
+    hideDone = !hideDone;
+    try { localStorage.setItem(HIDE_KEY, hideDone ? "1" : "0"); } catch (e) {}
+    applyHide(); update();
+  });
+  boxes.forEach(function (box) {
+    if (saved[box.id]) box.checked = true;
+    box.addEventListener("change", function () { update(); store(); });
+  });
+  applyHide(); update();
+
+  var area = document.getElementById("resetArea");
+  function showReset() {
+    area.innerHTML = '<button class="btn" id="reset" type="button">チェックを全部外す</button>';
+    document.getElementById("reset").addEventListener("click", askReset);
+  }
+  function askReset() {
+    area.innerHTML = '<span class="confirm">全部外す？ <button type="button" id="yes">外す</button><button type="button" id="no">やめる</button></span>';
+    document.getElementById("yes").addEventListener("click", function () { boxes.forEach(function (b) { b.checked = false; }); update(); store(); showReset(); });
+    document.getElementById("no").addEventListener("click", showReset);
+  }
+  document.getElementById("reset").addEventListener("click", askReset);
+})();
+</script>
+
+</body>
+</html>
